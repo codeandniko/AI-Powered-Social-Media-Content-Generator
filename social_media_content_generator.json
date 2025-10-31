@@ -1,0 +1,105 @@
+{
+  "name": "AI-Powered Social Media Content Generator",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Cron",
+      "type": "n8n-nodes-base.cron",
+      "parameters": {
+        "triggerTimes": [{ "mode": "everyDay", "hour": 9 }]
+      }
+    },
+    {
+      "id": "2",
+      "name": "RSS Feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "parameters": {
+        "url": "https://example.com/rss"
+      }
+    },
+    {
+      "id": "3",
+      "name": "OpenAI Generate Caption",
+      "type": "n8n-nodes-base.openAi",
+      "parameters": {
+        "model": "gpt-4-turbo",
+        "prompt": "Summarize the following news article in a short, engaging social media caption: {{$json[\"content\"]}}"
+      }
+    },
+    {
+      "id": "4",
+      "name": "Authenticity Check",
+      "type": "n8n-nodes-base.openAi",
+      "parameters": {
+        "model": "gpt-4-turbo",
+        "prompt": "Assess if the following news article appears credible and from a trusted source. Reply only with 'true' or 'false': {{$json[\"content\"]}}"
+      }
+    },
+    {
+      "id": "5",
+      "name": "IF Authentic",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [{
+            "value1": "={{$json[\"text\"]}}",
+            "operation": "contains",
+            "value2": "true"
+          }]
+        }
+      }
+    },
+    {
+      "id": "6",
+      "name": "Twitter",
+      "type": "n8n-nodes-base.twitter",
+      "parameters": {
+        "text": "={{$json[\"caption\"]}}"
+      }
+    },
+    {
+      "id": "7",
+      "name": "LinkedIn",
+      "type": "n8n-nodes-base.linkedin",
+      "parameters": {
+        "text": "={{$json[\"caption\"]}}"
+      }
+    },
+    {
+      "id": "8",
+      "name": "Google Sheets Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "parameters": {
+        "operation": "append",
+        "sheetId": "your_google_sheet_id",
+        "range": "Posts",
+        "options": {
+          "valueInputMode": "RAW"
+        },
+        "fields": [
+          "timestamp",
+          "title",
+          "caption",
+          "authentic",
+          "platform"
+        ]
+      }
+    }
+  ],
+  "connections": {
+    "Cron": { "main": [[{ "node": "RSS Feed", "type": "main", "index": 0 }]] },
+    "RSS Feed": { "main": [[{ "node": "OpenAI Generate Caption", "type": "main", "index": 0 }]] },
+    "OpenAI Generate Caption": { "main": [[{ "node": "Authenticity Check", "type": "main", "index": 0 }]] },
+    "Authenticity Check": { "main": [[{ "node": "IF Authentic", "type": "main", "index": 0 }]] },
+    "IF Authentic": {
+      "main": [
+        [
+          { "node": "Twitter", "type": "main", "index": 0 },
+          { "node": "LinkedIn", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Twitter": { "main": [[{ "node": "Google Sheets Log", "type": "main", "index": 0 }]] },
+    "LinkedIn": { "main": [[{ "node": "Google Sheets Log", "type": "main", "index": 0 }]] }
+  }
+}
